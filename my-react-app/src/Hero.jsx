@@ -1,6 +1,20 @@
 import ProductSlideshow from './ProductSlideshow.jsx'
 import { useSiteContent } from './useSiteContent.js'
 
+// Space between the bottom of the sticky header and the form heading (in pixels).
+// Make it smaller to land closer to the header, larger to leave more room.
+const GAP = 48;
+
+function headerHeight(){
+  const header = document.querySelector('header');
+  return header ? header.getBoundingClientRect().height : 0;
+}
+
+function scrollToForm(form, behavior){
+  const top = form.getBoundingClientRect().top + window.scrollY - headerHeight() - GAP;
+  window.scrollTo({ top: Math.max(top, 0), behavior });
+}
+
 // Scrolls to the contact form, then corrects itself if the page grew while scrolling
 function goToForm(e){
   const form = document.getElementById('contact-form');
@@ -9,15 +23,15 @@ function goToForm(e){
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const behavior = reduceMotion ? 'auto' : 'smooth';
-  form.scrollIntoView({ behavior, block: 'start' });
+  scrollToForm(form, behavior);
 
   // Images and products above the form may finish loading after the click
-  setTimeout(() => {
-    const wanted = parseFloat(getComputedStyle(form).scrollMarginTop) || 0;
-    if (Math.abs(form.getBoundingClientRect().top - wanted) > 8) {
-      form.scrollIntoView({ behavior, block: 'start' });
-    }
-  }, 900);
+  [900, 1800].forEach((delay) => {
+    setTimeout(() => {
+      const gap = form.getBoundingClientRect().top - headerHeight();
+      if (Math.abs(gap - GAP) > 8) scrollToForm(form, behavior);
+    }, delay);
+  });
 }
 
 function Hero(){
