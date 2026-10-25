@@ -1,6 +1,25 @@
 import ProductSlideshow from './ProductSlideshow.jsx'
 import { useSiteContent } from './useSiteContent.js'
 
+// Scrolls to the contact form, then corrects itself if the page grew while scrolling
+function goToForm(e){
+  const form = document.getElementById('contact-form');
+  if (!form) return; // falls back to the normal link
+  e.preventDefault();
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const behavior = reduceMotion ? 'auto' : 'smooth';
+  form.scrollIntoView({ behavior, block: 'start' });
+
+  // Images and products above the form may finish loading after the click
+  setTimeout(() => {
+    const wanted = parseFloat(getComputedStyle(form).scrollMarginTop) || 0;
+    if (Math.abs(form.getBoundingClientRect().top - wanted) > 8) {
+      form.scrollIntoView({ behavior, block: 'start' });
+    }
+  }, 900);
+}
+
 function Hero(){
   const { hero } = useSiteContent();
 
@@ -18,7 +37,7 @@ function Hero(){
             <a href="#products" className="bg-brand-red hover:bg-brand-red-dark text-white font-semibold px-6 py-3 rounded-sm">
               View products
             </a>
-            <a href="#contact-form" className="border border-brand-cream hover:bg-white/10 font-semibold px-6 py-3 rounded-sm">
+            <a href="#contact-form" onClick={goToForm} className="border border-brand-cream hover:bg-white/10 font-semibold px-6 py-3 rounded-sm">
               Contact Us
             </a>
           </div>

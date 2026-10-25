@@ -196,7 +196,7 @@ function Contact(){
         </div>
       </div>
 
-      <div id="contact-form" className="max-w-5xl xl:max-w-6xl 2xl:max-w-7xl mx-auto px-6 mt-12 scroll-mt-20 sm:scroll-mt-24 md:scroll-mt-28 lg:scroll-mt-32">
+      <div id="contact-form" className="max-w-5xl xl:max-w-6xl 2xl:max-w-7xl mx-auto px-6 mt-12 scroll-mt-28 sm:scroll-mt-32 md:scroll-mt-36 lg:scroll-mt-40">
         <h3 className="font-display font-semibold text-lg mb-4 text-brand-ink">Send us a message</h3>
         <form onSubmit={handleSubmit} className="grid md:grid-cols-2 gap-4 bg-brand-paper border border-brand-green rounded p-6 shadow-sm">
           <input
