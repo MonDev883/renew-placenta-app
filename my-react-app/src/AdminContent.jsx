@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { LayoutDashboard, AlertTriangle, CheckCircle2, Plus, Trash2, RotateCcw } from 'lucide-react'
+import { LayoutDashboard, AlertTriangle, CheckCircle2, Plus, Trash2, RotateCcw, Upload } from 'lucide-react'
 import { useAuth } from './AuthContext.jsx'
 import { useMe } from './useMe.js'
 import { SITE_DEFAULTS, mergeContent } from './siteDefaults.js'
@@ -9,6 +9,7 @@ import { clearSiteContentCache } from './useSiteContent.js'
 const API = import.meta.env.VITE_API_URL || 'http://localhost:4000'
 const inputClass = "w-full border border-brand-green rounded px-3 py-2 text-sm bg-white";
 const clone = (value) => JSON.parse(JSON.stringify(value));
+const MAX_VIDEO_MB = 100;
 
 function Section({ title, hint, onReset, children }){
   return (
@@ -40,6 +41,7 @@ function AdminContent(){
   const [form, setForm] = useState(clone(SITE_DEFAULTS));
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploadPct, setUploadPct] = useState(null); // null means no upload in progress
   const [notice, setNotice] = useState(null);
 
   function showNotice(type, text){
@@ -78,6 +80,60 @@ function AdminContent(){
   function resetSection(name){
     setForm(f => ({ ...f, [name]: clone(SITE_DEFAULTS[name]) }));
   }
+
+     async function handleVideoFile(e){
+       const file = e.target.files?.[0];
+       e.target.value = "";
+       if (!file) return;
+       if (!file.type.startsWith("video/")) {
+         showNotice("error", "Please choose a video file (MP4 works best).");
+         return;
+       }
+       if (file.size > MAX_VIDEO_MB * 1024 * 1024) {
+         showNotice("error", `That video is larger than ${MAX_VIDEO_MB} MB. Shorten or compress it, then try again.`);
+         return;
+       }
+
+       try {
+         setUploadPct(0);
+         const sigRes = await fetch(`${API}/api/admin/video-signature`, {
+           method: "POST",
+           headers: { Authorization: `Bearer ${token}` },
+         });
+         const sig = await sigRes.json().catch(() => ({}));
+         if (!sigRes.ok) throw new Error(sig.error || `Request failed (${sigRes.status}).`);
+
+         const body = new FormData();
+         body.append("file", file);
+         body.append("api_key", sig.apiKey);
+         body.append("timestamp", sig.timestamp);
+         body.append("signature", sig.signature);
+         body.append("folder", sig.folder);
+
+         const result = await new Promise((resolve, reject) => {
+           const xhr = new XMLHttpRequest();
+           xhr.open("POST", `https://api.cloudinary.com/v1_1/${sig.cloudName}/video/upload`);
+           xhr.upload.onprogress = (ev) => {
+             if (ev.lengthComputable) setUploadPct(Math.round((ev.loaded / ev.total) * 100));
+           };
+           xhr.onload = () => {
+             let data = {};
+             try { data = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
+             if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) resolve(data);
+             else reject(new Error(data?.error?.message || "Upload failed. Please try again."));
+           };
+           xhr.onerror = () => reject(new Error("Upload failed. Check your internet connection and try again."));
+           xhr.send(body);
+         });
+
+         setField("video", "url", result.secure_url);
+         showNotice("success", "Video uploaded. Press Save changes to publish it.");
+       } catch (err) {
+         showNotice("error", err.message);
+       } finally {
+         setUploadPct(null);
+       }
+     }
 
   async function handleSave(e){
     e.preventDefault();
@@ -211,6 +267,45 @@ function AdminContent(){
             )}
           </Section>
 
+                       <Section
+               title="Promo video (optional)"
+               hint="Short videos work best: under 2 minutes, 720p, MP4. The video section stays hidden on the website until a video is added."
+               onReset={() => resetSection('video')}
+             >
+               {form.video.url ? (
+                 <video src={form.video.url} controls preload="metadata" className="w-full max-h-72 rounded bg-black"/>
+               ) : (
+                 <p className="text-sm opacity-70">No video yet.</p>
+               )}
+
+               <div className="flex flex-wrap items-center gap-3">
+                 <label className={`inline-flex items-center gap-2 bg-brand-green text-brand-cream font-semibold px-4 py-2 rounded text-sm ${uploadPct !== null ? "opacity-50" : "cursor-pointer hover:opacity-90"}`}>
+                   <Upload size={16}/>
+                   {form.video.url ? "Replace video" : "Upload video"}
+                   <input type="file" accept="video/*" onChange={handleVideoFile} disabled={uploadPct !== null} className="hidden"/>
+                 </label>
+                 {form.video.url && uploadPct === null && (
+                   <button type="button" onClick={() => setField('video', 'url', '')} className="text-sm text-brand-red underline">
+                     Remove video
+                   </button>
+                 )}
+                 {uploadPct !== null && <span className="text-sm">Uploading... {uploadPct}%</span>}
+               </div>
+
+               {uploadPct !== null && (
+                 <div className="h-2 w-full bg-brand-green/15 rounded overflow-hidden">
+                   <div className="h-full bg-brand-green transition-all" style={{ width: `${uploadPct}%` }} />
+                 </div>
+               )}
+
+               <Field label="Title (optional)">
+                 <input value={form.video.title} onChange={e => setField('video', 'title', e.target.value)} className={inputClass}/>
+               </Field>
+               <Field label="Short description (optional)">
+                 <textarea rows={2} value={form.video.description} onChange={e => setField('video', 'description', e.target.value)} className={inputClass}/>
+               </Field>
+             </Section>
+
           <Section title="Footer" onReset={() => resetSection('footer')}>
             <Field label="Company name in the copyright line">
               <input value={form.footer.copyrightName} onChange={e => setField('footer', 'copyrightName', e.target.value)} className={inputClass}/>
@@ -229,7 +324,7 @@ function AdminContent(){
           <div className="sticky bottom-0 bg-brand-cream/95 border-t border-brand-green/30 py-3 flex items-center gap-3">
             <button
               type="submit"
-              disabled={saving || !ready}
+              disabled={saving || !ready || uploadPct !==null}
               className="bg-brand-green hover:opacity-90 text-brand-cream font-semibold px-6 py-2.5 rounded transition-opacity disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save changes"}

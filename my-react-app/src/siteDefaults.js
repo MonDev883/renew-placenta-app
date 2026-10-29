@@ -42,6 +42,7 @@ export const SITE_DEFAULTS = {
     notice2: "As with any cosmetic product made from natural botanical and herbal ingredients, individual sensitivities can vary. We recommend a 24-hour patch test before full use, and discontinuing use if irritation occurs.",
     notice3: "Information on this site is for cosmetic and educational purposes only and is not medical advice. Consult a dermatologist for specific skin conditions, or before use if pregnant or nursing.",
   },
+    video: { url: "", title: "", description: "" },
 };
 
 const text = (value, fallback) => (typeof value === 'string' && value.trim() ? value : fallback);
@@ -78,6 +79,11 @@ export function mergeContent(saved) {
       notice1: text(s.footer?.notice1, d.footer.notice1),
       notice2: text(s.footer?.notice2, d.footer.notice2),
       notice3: text(s.footer?.notice3, d.footer.notice3),
+    },
+    video: {
+         url: text(s.video?.url, ''),
+         title: text(s.video?.title, ''),
+         description: text(s.video?.description, ''),
     },
   };
 }

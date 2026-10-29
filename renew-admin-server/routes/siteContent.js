@@ -3,6 +3,7 @@ const SiteContent = require('../models/SiteContent');
 const requireAuth = require('../middleware/requireAuth');
 const requireRole = require('../middleware/requireRole');
 const { logActivity } = require('../utils/activity');
+const cloudinary = require('cloudinary').v2;
 
 const router = express.Router();
 
@@ -53,6 +54,16 @@ function clean(body) {
       notice3: str(b.footer.notice3, 600),
     };
   }
+    if (b.video && typeof b.video === 'object') {
+    // Only links to this account's own Cloudinary videos are accepted
+    const prefix = `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/video/upload/`;
+    const url = str(b.video.url, 500);
+    out.video = {
+      url: url.startsWith(prefix) ? url : '',
+      title: str(b.video.title, 100),
+      description: str(b.video.description, 300),
+    };
+  }
   return out;
 }
 
@@ -76,6 +87,20 @@ router.put('/admin/site-content', requireAuth, requireRole('owner'), async (req,
     details: `sections: ${Object.keys(incoming).join(', ')}`,
   });
   res.json({ success: true });
+});
+
+// Owner only: a short-lived signature, so the browser can upload a video straight to Cloudinary
+router.post('/admin/video-signature', requireAuth, requireRole('owner'), (req, res) => {
+  const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
+  if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+    return res.status(500).json({ error: 'Video uploads are not set up on the server.' });
+  }
+
+  const timestamp = Math.round(Date.now() / 1000);
+  const folder = 'renew/videos';
+  const signature = cloudinary.utils.api_sign_request({ timestamp, folder }, CLOUDINARY_API_SECRET);
+
+  res.json({ cloudName: CLOUDINARY_CLOUD_NAME, apiKey: CLOUDINARY_API_KEY, timestamp, folder, signature });
 });
 
 module.exports = router;

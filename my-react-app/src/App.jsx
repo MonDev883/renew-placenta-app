@@ -21,6 +21,7 @@ import { Eye, EyeOff } from 'lucide-react'
 import AdminActivity from './AdminActivity.jsx'
 import logoImg from '/favicon.png'
 import AdminContent from './AdminContent.jsx'
+import PromoVideo from './PromoVideo.jsx'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 
@@ -72,6 +73,7 @@ function PublicSite(){
       <Hero/>
       <TrustBadges/>
       <About/>
+      <PromoVideo/>
       <Products/>
       <Testimonials/>
       <Contact/>
