@@ -83,6 +83,13 @@ function Header(){
         </button>
       </div>
 
+      {/* Mobile-only Philippine Time Strip */}
+      <div className="md:hidden px-6 pb-1.5 text-center">
+        <p className="text-[11px] text-brand-ink/65 font-medium tabular-nums">
+          PH Time: {phTime} (PHT)
+        </p>
+      </div>
+
       <div className="h-1 bg-brand-red"></div>
 
       {/* Mobile / Tablet Dropdown Menu */}
@@ -91,9 +98,6 @@ function Header(){
           {LINKS.map(l => (
             <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="py-2 border-t border-brand-line opacity-80 hover:opacity-100">{l.label}</a>
           ))}
-          <p className="pt-2 border-t border-brand-line text-xs text-brand-ink/60 tabular-nums">
-            Philippine Time: {phTime} (PHT)
-          </p>
         </nav>
       )}
     </header>
