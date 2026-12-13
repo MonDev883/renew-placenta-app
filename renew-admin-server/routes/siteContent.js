@@ -18,6 +18,7 @@ const rows = (arr, fields, maxRows) =>
 function clean(body) {
   const b = body && typeof body === 'object' ? body : {};
   const out = {};
+  const videoPrefix = `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/video/upload/`;
 
   if (b.hero && typeof b.hero === 'object') {
     out.hero = { heading: str(b.hero.heading, 200), paragraph: str(b.hero.paragraph, 600) };
@@ -54,16 +55,31 @@ function clean(body) {
       notice3: str(b.footer.notice3, 600),
     };
   }
-    if (b.video && typeof b.video === 'object') {
-    // Only links to this account's own Cloudinary videos are accepted
-    const prefix = `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/video/upload/`;
+
+  // Keep single video support so existing data still works during transition
+  if (b.video && typeof b.video === 'object') {
     const url = str(b.video.url, 500);
     out.video = {
-      url: url.startsWith(prefix) ? url : '',
+      url: url.startsWith(videoPrefix) ? url : '',
       title: str(b.video.title, 100),
       description: str(b.video.description, 300),
     };
   }
+
+  // New multi-video array (up to 10 event videos)
+  if (Array.isArray(b.videos)) {
+    out.videos = rows(
+      b.videos,
+      { id: 60, locationTag: 60, title: 100, description: 300, url: 500 },
+      10
+    )
+      .map((item) => ({
+        ...item,
+        url: item.url.startsWith(videoPrefix) ? item.url : '',
+      }))
+      .filter((item) => item.url);
+  }
+
   return out;
 }
 
