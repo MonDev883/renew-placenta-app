@@ -28,19 +28,21 @@ function ProductSlideshow(){
   }, []);
 
   const extended = slides.length > 0 ? [slides[slides.length - 1], ...slides, slides[0]] : [];
+  const maxIndex = extended.length - 1;
 
-  const goNext = () => setTrackIndex(i => i + 1);
-  const goPrev = () => setTrackIndex(i => i - 1);
+  // Guard bounds so rapid clicks cannot push trackIndex past the cloned edges
+  const goNext = () => setTrackIndex(i => (i >= maxIndex ? i : i + 1));
+  const goPrev = () => setTrackIndex(i => (i <= 0 ? i : i - 1));
 
   useEffect(() => {
     if (slides.length < 2 || paused) return;
     const id = setInterval(goNext, 4000);
     return () => clearInterval(id);
-  }, [slides, paused]);
+  }, [slides.length, paused, maxIndex]);
 
   useEffect(() => {
     if (slides.length === 0) return;
-    if (trackIndex === extended.length - 1) {
+    if (trackIndex === maxIndex) {
       resetTimeout.current = setTimeout(() => {
         setWithTransition(false);
         setTrackIndex(1);
@@ -48,11 +50,11 @@ function ProductSlideshow(){
     } else if (trackIndex === 0) {
       resetTimeout.current = setTimeout(() => {
         setWithTransition(false);
-        setTrackIndex(extended.length - 2);
+        setTrackIndex(maxIndex - 1);
       }, 700);
     }
     return () => clearTimeout(resetTimeout.current);
-  }, [trackIndex, slides]);
+  }, [trackIndex, slides.length, maxIndex]);
 
   useEffect(() => {
     if (!withTransition) {
@@ -63,7 +65,7 @@ function ProductSlideshow(){
 
   if (slides.length === 0) return null;
 
-  const realIndex = (trackIndex - 1 + slides.length) % slides.length;
+  const realIndex = ((trackIndex - 1) % slides.length + slides.length) % slides.length;
   const product = slides[realIndex];
   const multiple = slides.length > 1;
 
@@ -75,12 +77,12 @@ function ProductSlideshow(){
           style={{ transform: `translateX(-${trackIndex * 100}%)` }}
         >
           {extended.map((p, i) => (
-            <div key={i} className="w-full h-full flex-shrink-0 flex items-center justify-center">
+            <div key={`${p._id || i}-${i}`} className="min-w-full w-full h-full flex-shrink-0 flex items-center justify-center px-10">
               {(p.slideImageUrl || p.imageUrl) && (
                 <img
                   src={getImageUrl(p.slideImageUrl || p.imageUrl)}
                   alt={p.name}
-                  className="w-full h-full object-contain"
+                  className="max-w-full max-h-full object-contain object-center"
                   onError={(e) => { e.currentTarget.style.opacity = "0"; }}
                 />
               )}
