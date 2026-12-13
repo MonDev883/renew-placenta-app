@@ -45,13 +45,13 @@ function Header(){
 
   return (
     <header className={`sticky top-0 z-20 bg-brand-cream text-brand-ink transition-shadow ${scrolled ? "shadow-lg shadow-black/10" : ""}`}>
-      <div className="max-w-5xl xl:max-w-6xl 2xl:max-w-7xl mx-auto flex items-center justify-between gap-3 px-6 py-1.5 relative z-10">
+      <div className="w-full flex items-center justify-between gap-3 px-3 sm:px-6 lg:px-8 py-1.5 relative z-10">
         
-        {/* Logo and Tagline */}
-        <div className="flex items-center gap-3">
-          <img src={renewLogo} alt="Renew Placenta Herbal Beauty Products" className="h-12 sm:h-16 md:h-20 lg:h-24 w-auto"/>
-          <img src={renewTagline} alt="Refreshed & Renewed" className="h-8 sm:h-12 md:h-14 lg:h-16 w-auto"/>
-        </div>
+        {/* Logo and Tagline (left-aligned) */}
+        <a href="#" className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <img src={renewLogo} alt="Renew Placenta Herbal Beauty Products" className="h-11 sm:h-16 md:h-20 lg:h-24 w-auto"/>
+          <img src={renewTagline} alt="Refreshed & Renewed" className="h-7 sm:h-12 md:h-14 lg:h-16 w-auto"/>
+        </a>
 
         {/* Desktop & Tablet Navigation + Philippine Time */}
         <div className="hidden md:flex flex-col items-end gap-1.5">
@@ -74,7 +74,7 @@ function Header(){
 
         {/* Mobile / Tablet Hamburger Button */}
         <button
-          className="md:hidden p-2 -mr-2"
+          className="md:hidden p-2 -mr-1 shrink-0"
           onClick={() => setMenuOpen(o => !o)}
           aria-label={menuOpen ? "Close menu" : "Open menu"}
           aria-expanded={menuOpen}
@@ -84,7 +84,7 @@ function Header(){
       </div>
 
       {/* Mobile-only Philippine Time Strip */}
-      <div className="md:hidden px-6 pb-1.5 text-center">
+      <div className="md:hidden px-3 pb-1.5 text-center">
         <p className="text-[11px] text-brand-ink/65 font-medium tabular-nums">
           PH Time: {phTime} (PHT)
         </p>
@@ -94,7 +94,7 @@ function Header(){
 
       {/* Mobile / Tablet Dropdown Menu */}
       {menuOpen && (
-        <nav className="md:hidden flex flex-col gap-1 px-6 pb-4 text-sm relative z-10">
+        <nav className="md:hidden flex flex-col gap-1 px-4 pb-4 text-sm relative z-10">
           {LINKS.map(l => (
             <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="py-2 border-t border-brand-line opacity-80 hover:opacity-100">{l.label}</a>
           ))}
